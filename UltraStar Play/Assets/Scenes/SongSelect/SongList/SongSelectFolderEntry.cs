@@ -12,7 +12,9 @@ public class SongSelectFolderEntry : SongSelectEntry
 
     protected bool Equals(SongSelectFolderEntry other)
     {
-        return Equals(DirectoryInfo, other.DirectoryInfo);
+        // DirectoryInfo does not implement value equality.
+        // Compare the path such that the selected folder can be restored when the song list is recreated.
+        return DirectoryInfo.FullName == other.DirectoryInfo.FullName;
     }
 
     public override bool Equals(object obj)
@@ -37,6 +39,6 @@ public class SongSelectFolderEntry : SongSelectEntry
 
     public override int GetHashCode()
     {
-        return DirectoryInfo.GetHashCode();
+        return DirectoryInfo.FullName.GetHashCode();
     }
 }

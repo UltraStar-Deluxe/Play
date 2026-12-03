@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using PrimeInputActions;
 using UniInject;
@@ -280,8 +281,7 @@ public class SongSelectSceneInputControl : MonoBehaviour, INeedInjection
 
     private void OnKeyboardTextInput(char newChar)
     {
-        if (newChar == (int)KeyCode.Escape
-            || newChar == (int)KeyCode.Return
+        if (IsNonTextCharacter(newChar)
             || (newChar == (int)KeyCode.Backspace && fuzzySearchText.Value.IsNullOrEmpty())
             || (newChar == (int)KeyCode.Space && fuzzySearchText.Value.IsNullOrEmpty()))
         {
@@ -307,6 +307,16 @@ public class SongSelectSceneInputControl : MonoBehaviour, INeedInjection
 
             AwaitableUtils.ExecuteAfterDelayInSecondsAsync(gameObject, fuzzySearchResetTimeInSeconds, () => CheckResetFuzzySearchText());
         }
+    }
+
+    private static bool IsNonTextCharacter(char newChar)
+    {
+        // On macOS, function keys such as the arrow keys also produce text input
+        // with characters from the Unicode private use area (e.g. U+F703 for the right arrow key).
+        // These must not become part of the fuzzy search text.
+        // Backspace is a control character as well, but it is used to edit the fuzzy search text.
+        return char.GetUnicodeCategory(newChar) == UnicodeCategory.PrivateUse
+               || (char.IsControl(newChar) && newChar != '\b');
     }
 
     private void CheckResetFuzzySearchText()
