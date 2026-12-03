@@ -114,6 +114,11 @@ public class SongSearchControl : INeedInjection, IInjectionFinishedListener
         searchProperties = new HashSet<ESearchProperty>(settings.SearchProperties);
         searchTextField.RegisterValueChangedCallback(evt =>
         {
+            if (evt.target != searchTextField)
+            {
+                // Ignore change events of child elements, e.g., when the label of the fuzzy search text is updated.
+                return;
+            }
             searchChangedEventStream.OnNext(new SearchTextChangedEvent());
         });
         searchTextField.DisableParseEscapeSequences();
