@@ -50,11 +50,8 @@ namespace CommonOnlineMultiplayer
                 out ulong[] targetNetcodeClientIds,
                 out NetworkDelivery networkDelivery);
 
-            SendNamedMessageToClient(
-                messageName,
-                originalMessageWriter,
-                targetNetcodeClientIds.First(),
-                networkDelivery);
+            // Only the server registers this handler. Keep ownership in the using scope.
+            SendNamedMessage(messageName, targetNetcodeClientIds.First(), originalMessageWriter, networkDelivery);
         }
 
         public void ClearNamedMessageHandlers()
@@ -79,11 +76,11 @@ namespace CommonOnlineMultiplayer
                 out ulong[] targetNetcodeClientIds,
                 out NetworkDelivery networkDelivery);
 
-            SendNamedMessageToClients(
-                messageName,
-                originalMessageWriter,
-                targetNetcodeClientIds,
-                networkDelivery);
+            // The send-to-clients wrapper would also dispose the reconstructed writer.
+            if (targetNetcodeClientIds.Length > 0)
+            {
+                SendNamedMessage(messageName, targetNetcodeClientIds, originalMessageWriter, networkDelivery);
+            }
         }
 
         public void SendNamedMessageToClients(
@@ -203,12 +200,25 @@ namespace CommonOnlineMultiplayer
 
             int originalMessageLength = forwardedFastBufferReader.Length - forwardedFastBufferReader.Position;
             byte[] originalMessageBytes = new byte[originalMessageLength];
-            forwardedFastBufferReader.ReadBytes(ref originalMessageBytes, originalMessageBytes.Length, 0);
+            if (originalMessageLength > 0)
+            {
+                forwardedFastBufferReader.ReadBytesSafe(ref originalMessageBytes, originalMessageLength);
+            }
 
-            FastBufferWriter originalFastBufferWriter = new();
-            originalFastBufferWriter.WriteBytes(originalMessageBytes);
-
-            return originalFastBufferWriter;
+            FastBufferWriter writer = new(Math.Max(1, originalMessageLength), Allocator.Temp);
+            try
+            {
+                if (originalMessageLength > 0)
+                {
+                    writer.WriteBytesSafe(originalMessageBytes);
+                }
+                return writer;
+            }
+            catch
+            {
+                writer.Dispose();
+                throw;
+            }
         }
 
         private void SendNamedMessageToServer(
