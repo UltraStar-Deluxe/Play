@@ -6,6 +6,9 @@ using LiteNetLib.Utils;
 using UniInject;
 using UniRx;
 using UnityEngine;
+#if UNITY_ANDROID
+using UnityEngine.Android;
+#endif
 
 // Disable warning about fields that are never assigned, their values are injected.
 #pragma warning disable CS0649
@@ -13,6 +16,13 @@ using UnityEngine;
 public class ClientSideCompanionClientManager : AbstractSingletonBehaviour, INeedInjection, INetEventListener
 {
     public static ClientSideCompanionClientManager Instance => DontDestroyOnLoadManager.FindComponentOrThrow<ClientSideCompanionClientManager>();
+
+    // Since Android 17 (API level 37), apps that target API level 37 or higher need this runtime permission
+    // to send any traffic to the local network, i.e., to find and connect to the main game.
+    // The permission is added to the AndroidManifest.xml by AndroidManifestPostGenerateGradleProject.
+    // See https://developer.android.com/privacy-and-security/local-network-permission
+    private const string AndroidLocalNetworkPermission = "android.permission.ACCESS_LOCAL_NETWORK";
+    private const int AndroidLocalNetworkPermissionMinApiLevel = 37;
 
     [Inject]
     private Settings settings;
@@ -48,12 +58,42 @@ public class ClientSideCompanionClientManager : AbstractSingletonBehaviour, INee
 
     protected override void StartSingleton()
     {
+        RequestAndroidLocalNetworkPermissionIfNeeded();
+
         liteNetLibClient = new NetManager(this);
         liteNetLibClient.UnconnectedMessagesEnabled = true;
         // 16 ms are approx. 60 FPS
         liteNetLibClient.UpdateTime = 16;
         StartLiteNetLibClient();
     }
+
+    private void RequestAndroidLocalNetworkPermissionIfNeeded()
+    {
+#if UNITY_ANDROID
+        if (Application.platform != RuntimePlatform.Android
+            || GetAndroidApiLevel() < AndroidLocalNetworkPermissionMinApiLevel
+            || Permission.HasUserAuthorizedPermission(AndroidLocalNetworkPermission))
+        {
+            return;
+        }
+
+        // Opening a UDP socket does not trigger the system permission dialog. Thus, the permission is requested explicitly.
+        Debug.Log($"Requesting Android permission {AndroidLocalNetworkPermission}");
+        PermissionCallbacks permissionCallbacks = new();
+        permissionCallbacks.PermissionGranted += permission => Debug.Log($"Android permission {permission} granted");
+        permissionCallbacks.PermissionDenied += permission => Debug.LogWarning($"Android permission {permission} denied. "
+                                                                               + "Cannot connect to the main game without it.");
+        Permission.RequestUserPermission(AndroidLocalNetworkPermission, permissionCallbacks);
+#endif
+    }
+
+#if UNITY_ANDROID
+    private static int GetAndroidApiLevel()
+    {
+        using AndroidJavaClass buildVersion = new("android.os.Build$VERSION");
+        return buildVersion.GetStatic<int>("SDK_INT");
+    }
+#endif
 
     protected override void OnDestroySingleton()
     {
