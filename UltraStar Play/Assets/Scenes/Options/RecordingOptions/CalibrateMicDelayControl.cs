@@ -11,6 +11,8 @@ using UnityEngine;
 
 public class CalibrateMicDelayControl : MonoBehaviour, INeedInjection
 {
+    private const int PauseTimeInMillis = 500;
+
     // The notes that are played for calibration.
     [InjectedInInspector]
     public List<MidiNoteAndFrequency> midiNoteNameAndFrequencies;
@@ -146,6 +148,11 @@ public class CalibrateMicDelayControl : MonoBehaviour, INeedInjection
         }
 
         calibrationPhase = ECalibrationPhase.Volume;
+
+        // The sound of the pressed button and the last part of the background music are still on their way to the speakers.
+        // Wait until they are over. Otherwise, they would count as volume of the sine tone.
+        await Task.Delay(TimeSpan.FromMilliseconds(PauseTimeInMillis));
+
         float maxRecordedVolume = 0;
         PlayNextSineTone(GetIterationFrequency(0));
 
@@ -190,13 +197,12 @@ public class CalibrateMicDelayControl : MonoBehaviour, INeedInjection
         calibrationPhase = ECalibrationPhase.MicDelay;
         List<long> delaysInMillis = new();
         int iteration = 1;
-        int pauseTimeInMillis = 500;
 
         if (!MicProfile.IsInputFromConnectedClient)
         {
             // Short mute after sine tone that was used to get the volume threshold.
             MuteSineTone();
-            await Task.Delay(TimeSpan.FromMilliseconds(pauseTimeInMillis));
+            await Task.Delay(TimeSpan.FromMilliseconds(PauseTimeInMillis));
         }
 
         int sineToneFrequency = GetIterationFrequency(iteration);
@@ -262,7 +268,7 @@ public class CalibrateMicDelayControl : MonoBehaviour, INeedInjection
                 {
                     // Start next iteration
                     MuteSineTone();
-                    await Task.Delay(TimeSpan.FromMilliseconds(pauseTimeInMillis));
+                    await Task.Delay(TimeSpan.FromMilliseconds(PauseTimeInMillis));
                     sineToneFrequency = GetIterationFrequency(iteration);
                     sineToneMidiNote = MidiUtils.GetMidiNoteForFrequency(sineToneFrequency);
                     PlayNextSineTone(sineToneFrequency);
