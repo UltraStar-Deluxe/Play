@@ -166,7 +166,7 @@ public abstract class AbstractMicPitchTracker : MonoBehaviour, INeedInjection, I
         // The newest sample in the buffer corresponds to (position - micDelay)
         float positionInMillisConsideringMicDelay = (float)(positionInMillis - micDelayInMillis);
         float distanceToNewestSamplesInMillis = positionInMillisConsideringMicDelay - beatEndInMillis;
-        int distanceToNewestSamplesInSamples = (int)(distanceToNewestSamplesInMillis * micDelayInMillis / 1000f);
+        int distanceToNewestSamplesInSamples = (int)(distanceToNewestSamplesInMillis * micSampleRate / 1000f);
         distanceToNewestSamplesInSamples = NumberUtils.Limit(distanceToNewestSamplesInSamples, 0, micSampleBuffer.Length - 1);
 
         int endIndex = micSampleBuffer.Length - distanceToNewestSamplesInSamples;
