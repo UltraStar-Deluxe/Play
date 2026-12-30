@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using CommonOnlineMultiplayer;
+using Newtonsoft.Json;
 
 [Serializable]
 public class Settings : ISettings
@@ -120,6 +121,8 @@ public class Settings : ISettings
 
     // Song select settings
     public ESongOrder SongOrder { get; set; } = ESongOrder.Artist;
+    // Otherwise Json.NET would add the loaded values to these default values.
+    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<ESearchProperty> SearchProperties { get; set; } = new()
     {
         ESearchProperty.Artist,
