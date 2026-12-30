@@ -819,6 +819,8 @@ public class PlayerMicPitchTracker : AbstractMicPitchTracker
         // Reset client sync helpers when applicable
         if (micProfile != null && micProfile.IsInputFromConnectedClient)
         {
+            // Otherwise the beats from the client are ignored until the song has passed the old position again.
+            lastAnalyzedBeatFromCompanionClient = 0;
             SendPositionToClientRapidly();
         }
     }
